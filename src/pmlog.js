@@ -23,11 +23,14 @@
 //     profile is checked once (as opening it would; page.js icx:nick-check).
 //     If it isn't a nickname, it moves to the long-term store.
 //
-// Per account: everything is filed under the name you're signed in as
-// (du.eI, from page.js with icx:pm-ready), so two people using one browser
-// never see each other's conversations. Nothing is saved or restored until
-// that name is known. Saves from before 1.3.7 weren't filed this way and
-// can't be told apart, so they're deleted.
+// Per account: everything is filed under the account you're signed in as,
+// so two people using one browser never see each other's conversations.
+// That's the name in the site header (Hi <b id="userID">name</b>), which
+// stays put when you take a nick in a room. Signed out (a guest), it's the
+// room name the site's chat code holds (du.eI, from page.js with
+// icx:pm-ready). Nothing is saved or restored until a name is known. Saves
+// from before 1.3.7 weren't filed this way and can't be told apart, so
+// they're deleted.
 //
 // Lines are saved cleaned: text, bold/italic, colors, web links and the
 // site's own emoticon images. Everything else is dropped, and restoring
@@ -51,8 +54,25 @@
     const CHECKED_KEY = 'icx_pmNotNick';      // sessionStorage: names checked, not nicknames
 
     // Who's signed in, lowercased (the site's names aren't case-sensitive).
-    // Empty until page.js says.
+    // Signing in as someone else loads a new page, so once found it's this
+    // page's for good. Empty until found.
     let me = '';
+    let reported = '';   // du.eI, as page.js last reported it
+    function findMe() {
+        if (me) { return me; }
+        const account = globalThis.ICX.account();
+        if (!account && !reported) {
+            // Ask page.js now (its answer arrives before dispatchEvent returns).
+            document.dispatchEvent(new CustomEvent('icx:pm-ping'));
+            if (me) { return me; }   // found while answering
+        }
+        me = (account || reported).trim().toLowerCase();
+        if (me) {
+            claimOldSetting();
+            globalThis.ICX.controls?.changed('pmKeep');   // the switch shows this account's choice
+        }
+        return me;
+    }
 
     // The setting is per account too: { account: true }. Off until we know
     // who you are. Before 1.3.7 it was one switch for the browser
@@ -60,7 +80,7 @@
     // person who turned it on.
     const KEEP_KEY = 'pmKeeps';
     const keepers = () => { const v = store.get(KEEP_KEY, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
-    const keeping = () => !!me && keepers()[me] === true;
+    const keeping = () => !!findMe() && keepers()[me] === true;
     function setKeeping(on) {
         const all = keepers();
         if (on) { all[me] = true; } else { delete all[me]; }
@@ -108,11 +128,11 @@
 
     // ── Which store a name belongs in ───────────────────────────────────────
     // cams.js keeps the session's nicknames in sessionStorage icx_nicks and
-    // the Perma-nick marks in icx_permaNicks; read here at the moment of
-    // saving, so a name found to be a nickname moves straight away.
+    // your Perma-nick marks (per account; ICX.permaNicks); read here at the
+    // moment of saving, so a name found to be a nickname moves straight away.
 
     const sessionNicks = () => new Set(readSession('icx_nicks') || []);
-    const permaNicks = () => new Set(store.get('permaNicks', []) || []);
+    const permaNicks = () => globalThis.ICX.permaNicks?.() || new Set();
     const notNicks = () => new Set(readSession(CHECKED_KEY) || []);
     const asked = new Set();
 
@@ -306,17 +326,7 @@
 
     let restored = false;
     function restore(e) {
-        let who = '';
-        try { who = String(JSON.parse(e?.detail || '{}').me || ''); } catch (_) {}
-        // Signing in as someone else loads a new page, so the first name
-        // heard is this page's for good.
-        if (!me) {
-            me = who.trim().toLowerCase();
-            if (me) {
-                claimOldSetting();
-                globalThis.ICX.controls?.changed('pmKeep');   // the switch shows this account's choice
-            }
-        }
+        try { reported = String(JSON.parse(e.detail || '{}').me || '') || reported; } catch (_) {}
         if (restored || !keeping()) { return; }
         restored = true;
         const all = Object.entries(prune({ ...loadLong(), ...loadShort() }))
@@ -347,7 +357,7 @@
     globalThis.ICX.pmLog = {
         get: keeping,
         set(on) {
-            if (!me) { return; }
+            if (!findMe()) { return; }
             setKeeping(!!on);
             if (on) { save(); } else { clearMine(); }
             globalThis.ICX.controls?.changed('pmKeep');

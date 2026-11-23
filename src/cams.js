@@ -19,7 +19,7 @@
 (function () {
     'use strict';
 
-    const { store, frameThrottle, el, icon, alive, signal, onRetire } = globalThis.ICX;
+    const { store, frameThrottle, el, icon, alive, signal, onRetire, account } = globalThis.ICX;
     const { packGrid, packFocused, quantize } = globalThis.ICX_PACK;
 
     const DEFAULT_AR = 4 / 3;
@@ -36,14 +36,55 @@
     // the site's disabled marker shows up.
     const STOP_RETRY_MS = 2500;
 
+    // Hidden cams and Perma-nick marks are kept per account (the one in the
+    // site header; ICX.account), so people sharing a browser each have
+    // their own: { account: [names] }. Signed out, they share one guest list.
+    const ACCOUNT = account() || '~guest';
+    const BY = { hidden: 'hiddenBy', permaNicks: 'permaNicksBy' };
+    const byAccount = key => { const v = store.get(BY[key], null); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; };
+    function saveMine(key, list) {
+        const all = byAccount(key) || {};
+        if (list.length) { all[ACCOUNT] = list; } else { delete all[ACCOUNT]; }
+        store.set(BY[key], all);   // kept even when empty: it marks that the move to per-account is done
+    }
+    // Before 1.3.10 there was one list for the browser (icx_hidden,
+    // icx_permaNicks). Whoever signs in first takes it over, most likely
+    // the person who made it.
+    function loadMine(key) {
+        const all = byAccount(key);
+        if (all && Array.isArray(all[ACCOUNT])) { return all[ACCOUNT]; }
+        const old = store.get(key, null);
+        if (Array.isArray(old)) {
+            saveMine(key, old);
+            store.remove(key);
+            return old;
+        }
+        // A fresh install: carry over icanhazbetter's hidden-cam list.
+        if (!all && key === 'hidden') {
+            try {
+                const legacy = JSON.parse(localStorage.getItem('ichc_blocked') || '[]');
+                if (Array.isArray(legacy) && legacy.length) { saveMine(key, legacy); return legacy; }
+            } catch (_) {}
+        }
+        if (!all) { saveMine(key, []); }
+        return [];
+    }
+    // For pmlog.js: which nicknames you've marked Perma-nick.
+    globalThis.ICX.permaNicks = () => new Set(state.permaNicks);
+    function saveHides() {
+        saveMine('hidden', [...state.hidden]);
+        saveMine('permaNicks', [...state.permaNicks]);
+        saveSession('hiddenNicks', state.sessionHidden);
+    }
+
     const state = {
-        hidden: new Set(loadHidden()),
+        hidden: new Set(loadMine('hidden')),
         // Nicknames: hiding one lasts only while you're here (the name can
         // pass to someone else later). See "Nicknames" below.
         // Perma-nicks: nicknames you've said someone always uses (the
         // checkbox that pops up when you hide one, and in the Hidden menu).
         // Their hides are saved like any name.
-        permaNicks: new Set(store.get('permaNicks', []) || []),
+        permaNicks: new Set(loadMine('permaNicks')),
         nicks: new Set(loadSession('nicks')),
         sessionHidden: new Set(loadSession('hiddenNicks')),
         order: store.get('order', []),
@@ -66,20 +107,6 @@
     }
     const isHidden = key => state.hidden.has(key) || state.sessionHidden.has(key);
     const isNick = key => state.nicks.has(key) || state.permaNicks.has(key);
-
-    function loadHidden() {
-        const saved = store.get('hidden', null);
-        if (Array.isArray(saved)) { return saved; }
-        // First run: carry over icanhazbetter's hidden-cam list if there is one.
-        try {
-            const legacy = JSON.parse(localStorage.getItem('ichc_blocked') || '[]');
-            if (Array.isArray(legacy) && legacy.length) {
-                store.set('hidden', legacy);
-                return legacy;
-            }
-        } catch (_) {}
-        return [];
-    }
 
     // ── Reading the site's cams ─────────────────────────────────────────────
 
@@ -173,9 +200,7 @@
         else if (hidden && state.nicks.has(key)) { state.sessionHidden.add(key); askPerma(key); }
         else if (hidden) { state.hidden.add(key); checkNick(key); }
         else { state.hidden.delete(key); state.sessionHidden.delete(key); state.permaNicks.delete(key); }
-        store.set('hidden', [...state.hidden]);
-        store.set('permaNicks', [...state.permaNicks]);
-        saveSession('hiddenNicks', state.sessionHidden);
+        saveHides();
         if (hidden && state.focus === key) { setFocus(null); }
         renderMenu();
         schedule();
@@ -186,9 +211,7 @@
     function setPerma(key, on) {
         if (on) { state.permaNicks.add(key); state.sessionHidden.delete(key); state.hidden.add(key); }
         else { state.permaNicks.delete(key); state.hidden.delete(key); state.sessionHidden.add(key); state.nicks.add(key); saveSession('nicks', state.nicks); }
-        store.set('hidden', [...state.hidden]);
-        store.set('permaNicks', [...state.permaNicks]);
-        saveSession('hiddenNicks', state.sessionHidden);
+        saveHides();
         renderMenu();
     }
 
@@ -291,9 +314,7 @@
             if (e.target.closest('[data-unhide-all]')) {
                 const { off } = splitHidden();
                 off.forEach(name => { state.hidden.delete(name); state.sessionHidden.delete(name); state.permaNicks.delete(name); });
-                store.set('hidden', [...state.hidden]);
-                store.set('permaNicks', [...state.permaNicks]);
-                saveSession('hiddenNicks', state.sessionHidden);
+                saveHides();
                 renderMenu();
             }
         });
@@ -475,8 +496,7 @@
         if (state.hidden.has(r.name) && !state.permaNicks.has(r.name)) {
             state.hidden.delete(r.name);
             state.sessionHidden.add(r.name);
-            store.set('hidden', [...state.hidden]);
-            saveSession('hiddenNicks', state.sessionHidden);
+            saveHides();
             renderMenu();
             askPerma(r.name);
         }

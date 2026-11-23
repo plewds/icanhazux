@@ -105,5 +105,11 @@
         return document.importNode(doc.documentElement, true);
     }
 
-    globalThis.ICX = { store, frameThrottle, el, ICONS, icon, alive, signal, onRetire, removeStale };
+    // The account you're signed in as, lowercased: the name in the site
+    // header (Hi <b id="userID">name</b>), which a room nick doesn't change.
+    // Empty when signed out. Things kept per account (hidden cams, Keep PMs)
+    // are filed under it, so people sharing a browser keep theirs apart.
+    const account = () => (document.getElementById('userID')?.textContent || '').trim().toLowerCase();
+
+    globalThis.ICX = { store, frameThrottle, el, ICONS, icon, alive, signal, onRetire, removeStale, account };
 })();

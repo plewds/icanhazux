@@ -527,12 +527,49 @@ test('a disabled cam starts as itself after the cam list shifts (the site keeps 
     await p.close();
 });
 
+test('hidden cams are kept per account: the old shared list goes to whoever signs in first', async () => {
+    const b = await chromium.launch();
+    try {
+        const context = await b.newContext({ viewport: { width: 1280, height: 800 } });
+        const signIn = name => `document.getElementById('userID').textContent = ${JSON.stringify(name)};`;
+        const hiddenNow = p => p.evaluate(() => [...document.querySelectorAll('#cams .rounded_square.icx-hidden .name-on-cam')]
+            .map(n => n.textContent.trim()).sort());
+        const stored = p => p.evaluate(() => ({
+            by: JSON.parse(localStorage.getItem('icx_hiddenBy') || '{}'),
+            old: localStorage.getItem('icx_hidden'),
+        }));
+
+        // Before the update: one list for the browser. Tim signs in first.
+        const tim = await context.newPage();
+        await openRoom(tim, { setup: `localStorage.setItem('icx_hidden', '["bravo"]'); ${signIn('Tim')}` });
+        assert.deepStrictEqual(await hiddenNow(tim), ['bravo']);
+        assert.deepStrictEqual(await stored(tim), { by: { tim: ['bravo'] }, old: null }, 'Tim takes over the old list');
+
+        // Someone else on the same browser starts with nothing hidden; what
+        // they hide is theirs alone.
+        const sam = await context.newPage();
+        await openRoom(sam, { setup: signIn('Sam') });
+        assert.deepStrictEqual(await hiddenNow(sam), []);
+        await (await camButton(sam, 'charlie99', 'hide')).click();
+        await sam.waitForTimeout(300);
+        assert.deepStrictEqual((await stored(sam)).by, { tim: ['bravo'], sam: ['charlie99'] });
+
+        // Back as Tim: still just bravo.
+        await tim.reload();
+        await openRoom(tim, { setup: signIn('Tim') });
+        assert.deepStrictEqual(await hiddenNow(tim), ['bravo']);
+        await tim.evaluate(() => localStorage.clear());
+    } finally {
+        await b.close();
+    }
+});
+
 test('hiding a nickname pops up the Perma-nick box; ticking it saves the hide', async () => {
     const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await openRoom(p, { setup: () => { sessionStorage.setItem('icx_nicks', JSON.stringify(['delta'])); } });
     const saved = () => p.evaluate(() => ({
-        hidden: JSON.parse(localStorage.getItem('icx_hidden') || '[]'),
-        perma: JSON.parse(localStorage.getItem('icx_permaNicks') || '[]'),
+        hidden: JSON.parse(localStorage.getItem('icx_hiddenBy') || '{}').someone || [],
+        perma: JSON.parse(localStorage.getItem('icx_permaNicksBy') || '{}').someone || [],
         session: JSON.parse(sessionStorage.getItem('icx_hiddenNicks') || '[]'),
     }));
 
@@ -1163,6 +1200,9 @@ test('pms: drag the strip to move it, the corner to resize it; a tab click is st
 // counted here.
 function fakeSitePms() {
     window.du = Object.assign(window.du || {}, { eI: 'me', eY: '336699', gI: ['ding.mp3'] });
+    // Signed in as "me" (the site header's account name).
+    const account = document.getElementById('userID');
+    if (account) { account.textContent = 'me'; }
     window.__sounds = 0;
     const line = (color, from, msg) => {
         const p = document.createElement('p');
@@ -1269,7 +1309,7 @@ test('pms: Keep PMs brings conversations back after a reload; nicknames only for
         // Someone else signed in on the same browser sees none of it, and
         // what they save is filed apart.
         const other = await context.newPage();
-        await openRoom(other, { setup: `(${fakeSitePms})(); window.du.eI = 'Bob'; sessionStorage.setItem('icx_pmNotNick', '["alice"]');` });
+        await openRoom(other, { setup: `(${fakeSitePms})(); window.du.eI = 'Bob'; document.getElementById('userID').textContent = 'Bob'; sessionStorage.setItem('icx_pmNotNick', '["alice"]');` });
         assert.deepStrictEqual(await other.evaluate(() => document.querySelectorAll('#tabs > ul > li').length), 0,
             'another account gets none of the saved conversations');
         // Their Keep PMs starts off (the setting is per account); they turn it on.
@@ -1298,6 +1338,31 @@ test('pms: Keep PMs brings conversations back after a reload; nicknames only for
             keeping: JSON.parse(localStorage.getItem('icx_pmKeeps') || '{}'),
         })), { saved: ['bob'], mineInTab: null, keeping: { bob: true } });
         await later.evaluate(() => localStorage.clear());
+    } finally {
+        await browser.close();
+    }
+});
+
+test('pms: Keep PMs switches on when you\'re on a nick (filed under your account) or signed out (under your room name)', async () => {
+    const browser = await chromium.launch();
+    try {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+        const turnOn = async (page, setup) => {
+            await openRoom(page, { setup: `(${fakeSitePms})(); ${setup}` });
+            await page.click('#icx-chat-settings-btn');
+            await page.click('[data-pref="pmKeep"]');
+            return page.evaluate(() => ({
+                on: document.querySelector('[data-pref="pmKeep"]').getAttribute('aria-checked'),
+                keeps: JSON.parse(localStorage.getItem('icx_pmKeeps') || '{}'),
+            }));
+        };
+        // On a nick: the site's chat code hasn't a name to give (or gives
+        // the nick); the header still names the account.
+        const nick = await turnOn(await context.newPage(), "document.getElementById('userID').textContent = 'Tim'; window.du.eI = '';");
+        assert.deepStrictEqual(nick, { on: 'true', keeps: { tim: true } });
+        // Signed out: no account in the header; the room name it is.
+        const guest = await turnOn(await context.newPage(), "document.getElementById('userID').remove(); window.du.eI = 'GuestFox';");
+        assert.deepStrictEqual(guest, { on: 'true', keeps: { tim: true, guestfox: true } });
     } finally {
         await browser.close();
     }
