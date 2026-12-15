@@ -2,8 +2,8 @@
 // the site's own functions. Each patch is small, guarded, and a no-op if the
 // site's scripts change shape.
 //
-// Names below (onChatHistoryScroll, scrollOff, cR, as, du) are globals from the
-// site's scripts110725.js. Most are minified and may change if the site
+// Names below (onChatHistoryScroll, scrollOff, cT, as, dw) are globals from the
+// site's scripts121226.js. Most are minified and may change if the site
 // redeploys; every patch checks before touching anything.
 (function () {
     'use strict';
@@ -11,34 +11,34 @@
     // ── Chat pausing is broken once the chat log is taller than 450px ──────
     // The site's scroll handler (bound inline on #txt as onscroll="…
     // onChatHistoryScroll();") decides with a fixed pixel test:
-    //     if (du.fp.scrollTop < du.fp.scrollHeight - 450) scrollOff();   // pause
-    //     else if (!du.eo) cR();                                         // resume
+    //     if (dw.fu.scrollTop < dw.fu.scrollHeight - 450) scrollOff();   // pause
+    //     else if (!dw.eq) cT();                                         // resume
     // That's only right while the log is shorter than 450px. The stage makes
     // it much taller, and then at the very bottom the first test is always
-    // true: every scroll pauses chat (new messages are held back in du.en
+    // true: every scroll pauses chat (new messages are held back in dw.ep
     // until resumed), and the resume branch can never be reached.
     // The handler is replaced with the same logic measured from the bottom of
-    // the visible area. scrollOff() and cR() are the site's own; the pause
+    // the visible area. scrollOff() and cT() are the site's own; the pause
     // button keeps working because scrollOff() itself is left alone.
-    // (cR() with no argument doesn't move focus.)
+    // (cT() with no argument doesn't move focus.)
     const BOTTOM_SLOP = 60;
 
     function patchChatScroll() {
-        if (!window.du || ['onChatHistoryScroll', 'scrollOff', 'cR'].some(f => typeof window[f] !== 'function')) { return false; }
+        if (!window.dw || ['onChatHistoryScroll', 'scrollOff', 'cT'].some(f => typeof window[f] !== 'function')) { return false; }
         if (window.onChatHistoryScroll.__icx) { return true; }
         const replacement = function () {
-            const du = window.du;
-            if (!du.fp) { du.fp = document.getElementById('txt'); }
-            const log = du.fp;
+            const dw = window.dw;
+            if (!dw.fu) { dw.fu = document.getElementById('txt'); }
+            const log = dw.fu;
             if (!log) { return; }
             const fromBottom = log.scrollHeight - log.scrollTop - log.clientHeight;
             if (fromBottom > BOTTOM_SLOP) {
-                if (du.eo) {
-                    du.gY = !log.scrollTop;
+                if (dw.eq) {
+                    dw.hd = !log.scrollTop;
                     window.scrollOff();
                 }
-            } else if (!du.eo) {
-                window.cR();
+            } else if (!dw.eq) {
+                window.cT();
             }
         };
         replacement.__icx = true;
@@ -57,7 +57,7 @@
         if (!log || log.__icxPinned || typeof ResizeObserver !== 'function') { return; }
         log.__icxPinned = true;
         new ResizeObserver(() => {
-            if (window.du && window.du.eo) { log.scrollTop = log.scrollHeight; }
+            if (window.dw && window.dw.eq) { log.scrollTop = log.scrollHeight; }
         }).observe(log);
     }
 
@@ -116,41 +116,41 @@
     // Settings are changed through the site's own functions, so it saves them
     // (cookies / server) and posts its usual confirmation line.
     //
-    // du fields, from scripts110725.js:
-    //   eo  1 = chat following, 0 = paused          (scrollOff / cR)
-    //   fe  0 PMs+whispers, 1 whispers only, 2 PMs only, 3 neither (togglePMPrefs)
-    //   ee  you're a room mod (can't pick "neither")
-    //   et  0 no notices, 1 all, 2 nick changes only (toggleNotifications)
-    //   ev  notification sounds                      (toggleChatSound)
-    //   eK  graphical emoticons                      (toggleEmoticons)
-    //   fM  line style 1 striped+box, 2 plain, 3 striped (setLineStyles)
-    //   eY  your text color, hex without '#'      (pickColor / onColorSave)
-    //   eI  your username
+    // dw fields, from scripts121226.js:
+    //   eq  1 = chat following, 0 = paused          (scrollOff / cT)
+    //   fj  0 PMs+whispers, 1 whispers only, 2 PMs only, 3 neither (togglePMPrefs)
+    //   eg  you're a room mod (can't pick "neither")
+    //   ev  0 no notices, 1 all, 2 nick changes only (toggleNotifications)
+    //   ex  notification sounds                      (toggleChatSound)
+    //   eP  graphical emoticons                      (toggleEmoticons)
+    //   fR  line style 1 striped+box, 2 plain, 3 striped (setLineStyles)
+    //   fd  your text color, hex without '#'      (pickColor / onColorSave)
+    //   eN  your username
     const call = (name, ...args) => {
         if (typeof window[name] === 'function') { window[name](...args); return true; }
         return false;
     };
 
     function readChatState() {
-        const du = window.du;
-        if (!du) { return null; }
-        const log = du.fp || document.getElementById('txt');
+        const dw = window.dw;
+        if (!dw) { return null; }
+        const log = dw.fu || document.getElementById('txt');
         const pmToggle = document.getElementById('togglePMViewing');
         const pmText = pmToggle ? pmToggle.textContent : '';
         const pms = readPms();
         return {
-            following: !!du.eo,
-            pm: Number(du.fe) || 0,
-            isMod: !!du.ee,
-            notices: Number(du.et) || 0,
-            sound: !!du.ev,
-            emoticons: !!du.eK,
-            lineStyle: Number(du.fM) || 2,
+            following: !!dw.eq,
+            pm: Number(dw.fj) || 0,
+            isMod: !!dw.eg,
+            notices: Number(dw.ev) || 0,
+            sound: !!dw.ex,
+            emoticons: !!dw.eP,
+            lineStyle: Number(dw.fR) || 2,
             fontSize: log ? parseInt(log.style.fontSize, 10) || null : null,
-            color: du.eY ? '#' + String(du.eY).replace(/^#/, '') : null,
-            name: du.eI || null,
-            // Messages the site is holding back while paused (buffered in du.en).
-            held: du.eo ? 0 : ((String(du.en || '').match(/<p[\s>]/g) || []).length),
+            color: dw.fd ? '#' + String(dw.fd).replace(/^#/, '') : null,
+            name: dw.eN || null,
+            // Messages the site is holding back while paused (buffered in dw.ep).
+            held: dw.eq ? 0 : ((String(dw.ep || '').match(/<p[\s>]/g) || []).length),
             // Show/Hide applies once there are open conversations. (The site
             // leaves its link saying "Hide" after hiding the window itself.)
             pmsVisible: !pms.open ? null : /hide private/i.test(pmText) ? true : /show private/i.test(pmText) ? false : null,
@@ -174,26 +174,26 @@
     }
 
     function setChatSetting(key, value) {
-        const du = window.du;
-        if (!du) { return; }
+        const dw = window.dw;
+        if (!dw) { return; }
         switch (key) {
-            case 'following': call(value ? 'cR' : 'scrollOff'); break;
+            case 'following': call(value ? 'cT' : 'scrollOff'); break;
             case 'clear': call('clearChatHistory'); break;
             case 'pm':
-                if (![0, 1, 2, 3].includes(value) || (value === 3 && du.ee)) { return; }
-                du.fe = value - 1;          // togglePMPrefs() steps once, onto value
+                if (![0, 1, 2, 3].includes(value) || (value === 3 && dw.eg)) { return; }
+                dw.fj = value - 1;          // togglePMPrefs() steps once, onto value
                 call('togglePMPrefs');
                 break;
             case 'notices':
                 if (![0, 1, 2].includes(value)) { return; }
-                du.et = (value + 2) % 3;    // toggleNotifications() steps once, onto value
+                dw.ev = (value + 2) % 3;    // toggleNotifications() steps once, onto value
                 call('toggleNotifications');
                 break;
-            case 'sound': if (!!du.ev !== !!value) { call('toggleChatSound'); } break;
-            case 'emoticons': if (!!du.eK !== !!value) { call('toggleEmoticons'); } break;
+            case 'sound': if (!!dw.ex !== !!value) { call('toggleChatSound'); } break;
+            case 'emoticons': if (!!dw.eP !== !!value) { call('toggleEmoticons'); } break;
             case 'lineStyle':
                 if (![1, 2, 3].includes(value)) { return; }
-                du.fM = value - 1;          // setLineStyles(true) steps once, onto value
+                dw.fR = value - 1;          // setLineStyles(true) steps once, onto value
                 call('setLineStyles', true);
                 // The site writes the style into each line as it arrives
                 // (class odd_row1–3 on every other line) and leaves the lines
@@ -207,7 +207,7 @@
                 break;
             case 'fontSize': {
                 const size = Math.round(Number(value));
-                const log = du.fp || document.getElementById('txt');
+                const log = dw.fu || document.getElementById('txt');
                 if (!(size >= 9 && size <= 32) || !log) { return; }
                 // The site's '/font name size' command saves it server-side.
                 // Keep the current family; the command takes a single-word name.
@@ -244,14 +244,14 @@
     }
 
     // ── PM conversations closed from their tab ──────────────────────────────
-    // bO() delivers every PM, and opens a conversation from a profile
+    // bQ() delivers every PM, and opens a conversation from a profile
     // ("Send Private Message", explicit). For a conversation that was closed
     // it only appends to the hidden tab, so tell pms.js to bring it back.
-    // bM() is alt+1, alt+2…: count only the conversations on screen.
+    // bO() is alt+1, alt+2…: count only the conversations on screen.
     function patchPms() {
-        if (typeof window.bO !== 'function' || typeof window.bM !== 'function') { return false; }
-        if (window.bO.__icx) { return true; }
-        const deliver = window.bO;
+        if (typeof window.bQ !== 'function' || typeof window.bO !== 'function') { return false; }
+        if (window.bQ.__icx) { return true; }
+        const deliver = window.bQ;
         const wrappedDeliver = function (color, from, msg, tab, explicit) {
             const out = deliver.apply(this, arguments);
             const name = tab === undefined ? from : tab;
@@ -259,16 +259,16 @@
             return out;
         };
         wrappedDeliver.__icx = true;
-        window.bO = wrappedDeliver;
-        const goTo = window.bM;
-        window.bM = function (index) {
+        window.bQ = wrappedDeliver;
+        const goTo = window.bO;
+        window.bO = function (index) {
             const tabs = [...document.querySelectorAll('#tabs > ul > li')];
             const target = tabs.filter(li => !li.classList.contains('icx-pm-closed'))[index];
-            // Out of range does nothing (bM checks against its own count).
+            // Out of range does nothing (bO checks against its own count).
             return goTo.call(this, target ? tabs.indexOf(target) : tabs.length + 1);
         };
         // Kept PMs (pmlog.js): open a saved conversation's tab the site's own
-        // way, as if you'd sent them an empty message. bO builds the tab and
+        // way, as if you'd sent them an empty message. bQ builds the tab and
         // its box (so sending from it is the site's code), adds no line for
         // an empty message, and skips the unread flash for your own. Two
         // things it would still do: play the PM sound (muted for the call)
@@ -276,19 +276,19 @@
         document.addEventListener('icx:pm-restore', e => {
             let name;
             try { name = String(JSON.parse(e.detail).name || ''); } catch (_) { return; }
-            const du = window.du;
-            if (!name || !du || document.getElementById(`pm_${name}`)) { return; }
-            const sound = du.gI;
-            du.gI = [];
-            try { window.bO(du.eY || '000000', du.eI, '', name, false); } catch (_) {
-            } finally { du.gI = sound; }
+            const dw = window.dw;
+            if (!name || !dw || document.getElementById(`pm_${name}`)) { return; }
+            const sound = dw.gN;
+            dw.gN = [];
+            try { window.bQ(dw.fd || '000000', dw.eN, '', name, false); } catch (_) {
+            } finally { dw.gN = sound; }
             const li = document.getElementById(`pm_${name}`);
             [li, li?.querySelector('a')].forEach(n => { if (n) { n.style.color = n.style.backgroundColor = ''; } });
         });
-        // With who's signed in (du.eI), so saved PMs are kept per account:
+        // With who's signed in (dw.eN), so saved PMs are kept per account:
         // two people on one browser mustn't see each other's.
         const ready = () => document.dispatchEvent(new CustomEvent('icx:pm-ready', {
-            detail: JSON.stringify({ me: window.du?.eI ? String(window.du.eI) : '' }),
+            detail: JSON.stringify({ me: window.dw?.eN ? String(window.dw.eN) : '' }),
         }));
         document.addEventListener('icx:pm-ping', ready);
         ready();
@@ -298,8 +298,8 @@
     // ── Who's broadcasting ──────────────────────────────────────────────────
     // The cam grid only shows cams you're watching: hide cams (or idle out)
     // and the site empties it, and stops tracking cams at all. The server
-    // keeps telling it, though: a full list (c~ → bi), a cam up (c+ → cu)
-    // and a cam down (c- → cv). Those are read here, whatever you're
+    // keeps telling it, though: a full list (c~ → bi), a cam up (c+ → cw)
+    // and a cam down (c- → cx). Those are read here, whatever you're
     // watching, and the names reported to the people list.
     //   WebRTC entry: "<stream>-<app>-<host>-<nick>[-x]"; a cam down
     //   names the stream ("<stream>-…"). Flash entry (old): one letter,
@@ -314,7 +314,7 @@
     function entryNick(entry) {
         const e = String(entry || '');
         if (!e) { return ''; }
-        if (window.du && window.du.dU) { return renamed.get(streamId(e)) || e.split('-')[3] || ''; }
+        if (window.dw && window.dw.dW) { return renamed.get(streamId(e)) || e.split('-')[3] || ''; }
         return e.substring(13).split('.')[0];
     }
     let lastBroadcasters = '';
@@ -326,8 +326,8 @@
         document.dispatchEvent(new CustomEvent('icx:broadcasters', { detail: now }));
     }
     function patchBroadcasters() {
-        const du = window.du;
-        if (!du || ['bi', 'bc', 'cu', 'cv'].some(f => typeof window[f] !== 'function')) { return false; }
+        const dw = window.dw;
+        if (!dw || ['bi', 'bc', 'cw', 'cx'].some(f => typeof window[f] !== 'function')) { return false; }
         if (window.bi.__icx) { return true; }
         const wrap = (name, before) => {
             const orig = window[name];
@@ -344,7 +344,7 @@
             broadcasting.clear();
             String(list || '').split('|').filter(Boolean).forEach(e => broadcasting.set(e, entryNick(e)));
         });
-        wrap('cu', entry => { if (entry) { broadcasting.set(String(entry), entryNick(entry)); } });
+        wrap('cw', entry => { if (entry) { broadcasting.set(String(entry), entryNick(entry)); } });
         // bi doesn't add the list's cams itself: it queues one bc(entry)
         // per cam, half a second or so apart. Loaded partway through that
         // (a page load, with several cams up), this saw only the cams
@@ -352,15 +352,15 @@
         // The queued calls look bc up by name when they run, so this
         // catches them.
         wrap('bc', entry => { if (entry) { broadcasting.set(String(entry), entryNick(entry)); } });
-        wrap('cv', down => {
-            const id = du.dU ? String(down || '').split('-')[0] : String(down || '');
+        wrap('cx', down => {
+            const id = dw.dW ? String(down || '').split('-')[0] : String(down || '');
             if (!id) { return; }
             renamed.delete(id);
-            [...broadcasting.keys()].filter(e => e.indexOf(id) === 0 || (!du.dU && e.substring(1, 13) === id)).forEach(e => broadcasting.delete(e));
+            [...broadcasting.keys()].filter(e => e.indexOf(id) === 0 || (!dw.dW && e.substring(1, 13) === id)).forEach(e => broadcasting.delete(e));
         });
         // Cams already added when this loaded: the site's own list, if it's
         // tracking them (cams shown).
-        (du.fu || []).forEach((entry, i) => broadcasting.set(String(entry), (du.ft || [])[i] || entryNick(entry)));
+        (dw.fz || []).forEach((entry, i) => broadcasting.set(String(entry), (dw.fy || [])[i] || entryNick(entry)));
         document.addEventListener('icx:broadcasters-get', () => {
             lastBroadcasters = '';
             emitBroadcasters();
@@ -371,7 +371,7 @@
 
     // ── Nickname changes ───────────────────────────────────────────────────
     // The server tells every browser in the room when someone changes their
-    // nick ("nick" message → cq([old, new, stream])); the site relabels
+    // nick ("nick" message → cs([old, new, stream])); the site relabels
     // their cam and PM tab. The stream is there when they're on cam: it's
     // how the on-cam list follows them (see "Who's broadcasting"); matching
     // by name alone missed a second change, since the entry still has the
@@ -379,12 +379,12 @@
     // hidden under its new name. Only what the room was told: nothing here
     // links a nick to an account.
     function patchNicks() {
-        if (typeof window.cq !== 'function') { return false; }
-        if (window.cq.__icx) { return true; }
-        const orig = window.cq;
-        const bare = name => {   // the site's bU(): drop the mod marker
+        if (typeof window.cs !== 'function') { return false; }
+        if (window.cs.__icx) { return true; }
+        const orig = window.cs;
+        const bare = name => {   // the site's bW(): drop the mod marker
             const n = String(name || '');
-            const at = window.du && window.du.gc ? n.indexOf(window.du.gc) : -1;
+            const at = window.dw && window.dw.gh ? n.indexOf(window.dw.gh) : -1;
             return at >= 0 ? n.substring(0, at) : n;
         };
         const wrapped = function (a) {
@@ -393,7 +393,7 @@
                 const from = bare(a && a[0]);
                 const to = bare(a && a[1]);
                 if (from && to && from !== to) {
-                    const cam = window.du && window.du.dU && a[2] ? streamId(a[2]) : '';
+                    const cam = window.dw && window.dw.dW && a[2] ? streamId(a[2]) : '';
                     if (cam) { renamed.set(cam, to); }
                     let found = false;
                     broadcasting.forEach((nick, entry) => {
@@ -409,7 +409,7 @@
             return out;
         };
         wrapped.__icx = true;
-        window.cq = wrapped;
+        window.cs = wrapped;
         return true;
     }
 
@@ -451,7 +451,7 @@
         if (refresh.__icx) { return true; }
         const wrapped = function () {
             const notice = document.getElementById('lurkMessageDiv');
-            const idledOut = notice && notice.style.visibility === 'visible' && notice.textContent.trim() && window.du && window.du.eA;
+            const idledOut = notice && notice.style.visibility === 'visible' && notice.textContent.trim() && window.dw && window.dw.eF;
             if (idledOut) {
                 call('hideLurkMessage');
                 window.toggleCams();
@@ -699,19 +699,19 @@
     // hiding stops a cam) calls aW(camId, slot, slotNo, camIndex, w, h), with
     // the arguments as they were at that moment. aW rebuilds the cam with
     // aV(), which looks the cam up again by camIndex: its place in the cam
-    // list (du.fu). Anyone camming up or down in between shifts that list,
+    // list (dw.fz). Anyone camming up or down in between shifts that list,
     // so the index then names someone else's cam, or nothing, and the start
     // does nothing; showing a hidden cam only worked again after a refresh.
     // So the cam's place in the list, and the slot it sits in, are looked up
     // as aW runs. A cam that's left the list isn't started at all.
     function patchCamStart() {
         const start = window.aW;
-        if (typeof start !== 'function' || !window.du) { return false; }
+        if (typeof start !== 'function' || !window.dw) { return false; }
         if (start.__icx) { return true; }
         const wrapped = function (camId, slot, slotNo, camIndex) {
-            const du = window.du;
-            if (!du.dU || !Array.isArray(du.fu)) { return start.apply(this, arguments); }
-            const index = du.fu.findIndex(entry => streamId(entry) === String(camId));
+            const dw = window.dw;
+            if (!dw.dW || !Array.isArray(dw.fz)) { return start.apply(this, arguments); }
+            const index = dw.fz.findIndex(entry => streamId(entry) === String(camId));
             if (index < 0) { return false; }
             const args = [...arguments];
             args[3] = index;
@@ -762,7 +762,7 @@
     }
 
     function installChatBridge() {
-        if (!window.du || typeof window.togglePMPrefs !== 'function') { return false; }
+        if (!window.dw || typeof window.togglePMPrefs !== 'function') { return false; }
         if (window.__icxChatBridge) { return true; }
         window.__icxChatBridge = true;
         document.addEventListener('icx:chat-get', emitChatState);
@@ -785,7 +785,7 @@
         }, true);
         // Pausing and resuming happen all the time (scrolling, sending), so
         // report them as they happen. Both are looked up by global name.
-        for (const name of ['scrollOff', 'cR']) {
+        for (const name of ['scrollOff', 'cT']) {
             const orig = window[name];
             if (typeof orig !== 'function' || orig.__icxEmit) { continue; }
             const wrapped = function () {
@@ -800,9 +800,9 @@
         // While paused, the held-message count grows as messages arrive.
         let lastHeld = -1;
         setInterval(() => {
-            const du = window.du;
-            if (!du || du.eo) { lastHeld = -1; return; }
-            const held = (String(du.en || '').match(/<p[\s>]/g) || []).length;
+            const dw = window.dw;
+            if (!dw || dw.eq) { lastHeld = -1; return; }
+            const held = (String(dw.ep || '').match(/<p[\s>]/g) || []).length;
             if (held !== lastHeld) { lastHeld = held; emitChatState(); }
         }, 1000);
         // The PM-window toggle and color change outside our calls.

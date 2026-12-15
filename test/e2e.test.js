@@ -460,31 +460,31 @@ test('hide removes a cam, stops its stream, and lists it; show brings it back', 
 
 test('on-cam list: a nick change on cam follows the cam, through a second change and a fresh cam list', async () => {
     const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    // The site's cam-list calls (bi full list, bc/cu cam up, cv cam down,
-    // cq nick change), as no-ops: page.js reads their arguments.
+    // The site's cam-list calls (bi full list, bc/cw cam up, cx cam down,
+    // cs nick change), as no-ops: page.js reads their arguments.
     await openRoom(p, { setup: () => {
-        window.du = Object.assign(window.du || {}, { dU: 1, fu: [], ft: [] });
-        ['bi', 'bc', 'cu', 'cv', 'cq'].forEach(f => { window[f] = function () {}; });
+        window.dw = Object.assign(window.dw || {}, { dW: 1, fu: [], ft: [] });
+        ['bi', 'bc', 'cw', 'cx', 'cs'].forEach(f => { window[f] = function () {}; });
         window.__onCam = null;
         document.addEventListener('icx:broadcasters', e => { window.__onCam = JSON.parse(e.detail); });
     } });
-    await p.waitForFunction(() => window.bi.__icx && window.cq.__icx);
+    await p.waitForFunction(() => window.bi.__icx && window.cs.__icx);
     const onCam = () => p.evaluate(() => window.__onCam);
     const jeff = 'aaa111-live-host-jeff', kim = 'bbb222-live-host-kim';
 
     await p.evaluate(([a, b]) => { window.bi(`${a}|${b}|`); window.bc(a); window.bc(b); }, [jeff, kim]);
     assert.deepStrictEqual(await onCam(), ['jeff', 'kim']);
 
-    await p.evaluate(a => window.cq(['jeff', 'bob', a]), jeff);
+    await p.evaluate(a => window.cs(['jeff', 'bob', a]), jeff);
     assert.deepStrictEqual(await onCam(), ['bob', 'kim'], 'renamed');
-    await p.evaluate(a => window.cq(['bob', 'carl', a]), jeff);
+    await p.evaluate(a => window.cs(['bob', 'carl', a]), jeff);
     assert.deepStrictEqual(await onCam(), ['carl', 'kim'], 'renamed again (the entry still says jeff)');
 
     // The server's next full list still names jeff in the entry.
     await p.evaluate(([a, b]) => { window.bi(`${a}|${b}|`); window.bc(a); window.bc(b); }, [jeff, kim]);
     assert.deepStrictEqual(await onCam(), ['carl', 'kim'], 'kept through a fresh list');
 
-    await p.evaluate(() => window.cv('aaa111'));
+    await p.evaluate(() => window.cx('aaa111'));
     assert.deepStrictEqual(await onCam(), ['kim'], 'cam down');
     await p.close();
 });
@@ -506,7 +506,7 @@ test('a disabled cam starts as itself after the cam list shifts (the site keeps 
     const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     // aW(), the site's start, as a recorder: page.js wraps it.
     await openRoom(p, { setup: () => {
-        window.du = Object.assign(window.du || {}, { dU: 1, fu: [], ft: [] });
+        window.dw = Object.assign(window.dw || {}, { dW: 1, fu: [], ft: [] });
         window.__starts = [];
         window.aW = function (camId, slot, slotNo, camIndex) { window.__starts.push([camId, slot && slot.id, slotNo, camIndex]); return false; };
     } });
@@ -517,7 +517,7 @@ test('a disabled cam starts as itself after the cam list shifts (the site keeps 
     });
     // It was third in the list when disabled; two people have since left.
     const result = await p.evaluate(id => {
-        window.du.fu = ['aaa111-live-host-jeff', `${id}-live-host-them`, 'bbb222-live-host-kim'];
+        window.dw.fz = ['aaa111-live-host-jeff', `${id}-live-host-them`, 'bbb222-live-host-kim'];
         window.aW(id, document.getElementById('slot15'), 15, 3, 100, 75);
         // Someone no longer on cam at all: nothing to start.
         window.aW('ccc333', document.getElementById('slot14'), 14, 0, 100, 75);
@@ -620,7 +620,7 @@ test('a hidden user stays hidden — and stopped — when they come back on a ne
 });
 
 test('chat: pauses when scrolled up, resumes at the bottom, in a tall chat log', async () => {
-    const state = () => page.evaluate(() => window.du.eo);
+    const state = () => page.evaluate(() => window.dw.eq);
     await page.evaluate(() => { const t = document.getElementById('txt'); t.scrollTop = t.scrollHeight; });
     await page.waitForTimeout(100);
     assert.ok(await page.evaluate(() => document.getElementById('txt').clientHeight > 450), 'log is tall');
@@ -1193,13 +1193,13 @@ test('pms: drag the strip to move it, the corner to resize it; a tab click is st
     }
 });
 
-// The site's PM delivery, bO(color, from, message, tab, explicit), cut down
-// from scripts110725.js: an existing conversation gets the line; otherwise a
+// The site's PM delivery, bQ(color, from, message, tab, explicit), cut down
+// from scripts121226.js: an existing conversation gets the line; otherwise a
 // tab and panel are built (hint, then the line, if there's a message), and
-// the new tab is colored unread. Every call plays the PM sound (bz(du.gI)),
+// the new tab is colored unread. Every call plays the PM sound (bB(dw.gN)),
 // counted here.
 function fakeSitePms() {
-    window.du = Object.assign(window.du || {}, { eI: 'me', eY: '336699', gI: ['ding.mp3'] });
+    window.dw = Object.assign(window.dw || {}, { eN: 'me', fd: '336699', gN: ['ding.mp3'] });
     // Signed in as "me" (the site header's account name).
     const account = document.getElementById('userID');
     if (account) { account.textContent = 'me'; }
@@ -1211,8 +1211,8 @@ function fakeSitePms() {
         p.innerHTML = `<font color="#${color}">${from}</font>: ${msg}`;
         return p;
     };
-    window.bO = function (c, l, k, g) {
-        if (window.du.gI && window.du.gI.length) { window.__sounds++; }
+    window.bQ = function (c, l, k, g) {
+        if (window.dw.gN && window.dw.gN.length) { window.__sounds++; }
         if (g === undefined) { g = l; }
         const tabs = document.getElementById('tabs');
         tabs.style.display = '';
@@ -1231,7 +1231,7 @@ function fakeSitePms() {
         if (k) { panel.firstChild.append(line(c, l, k)); }
         tabs.append(panel);
     };
-    window.bM = () => {};
+    window.bO = () => {};
     window.togglePMPrefs = () => {};   // with it, page.js's settings bridge starts and the chat bar shows
     document.getElementById('pm_container').innerHTML = '<div id="tabs" style="display:none"><ul role="tablist"></ul></div>';
 }
@@ -1251,9 +1251,9 @@ test('pms: Keep PMs brings conversations back after a reload; nicknames only for
         };
         await openRoom(page, { setup: `(${setup})(); (${fakeSitePms})();` });
         await page.evaluate(() => {
-            window.bO('aa0000', 'alice', 'hello <b>there</b> <img src="x" onerror="window.__pwned=1">');
-            window.bO('336699', 'me', 'hi alice', 'alice');
-            window.bO('0000aa', 'nick1', 'hey');
+            window.bQ('aa0000', 'alice', 'hello <b>there</b> <img src="x" onerror="window.__pwned=1">');
+            window.bQ('336699', 'me', 'hi alice', 'alice');
+            window.bQ('0000aa', 'nick1', 'hey');
         });
         await page.waitForTimeout(900);
         const stored = () => page.evaluate(() => ({
@@ -1297,7 +1297,7 @@ test('pms: Keep PMs brings conversations back after a reload; nicknames only for
         assert.deepStrictEqual(tabsNow, ['pm_alice (closed)']);
         // A message from her opens it, with the earlier lines above.
         const reopened = await later.evaluate(() => {
-            window.bO('aa0000', 'alice', 'back again');
+            window.bQ('aa0000', 'alice', 'back again');
             return {
                 closed: document.getElementById('pm_alice').classList.contains('icx-pm-closed'),
                 lines: [...document.querySelectorAll('#msgs_alice p.line')].map(p => p.textContent),
@@ -1309,7 +1309,7 @@ test('pms: Keep PMs brings conversations back after a reload; nicknames only for
         // Someone else signed in on the same browser sees none of it, and
         // what they save is filed apart.
         const other = await context.newPage();
-        await openRoom(other, { setup: `(${fakeSitePms})(); window.du.eI = 'Bob'; document.getElementById('userID').textContent = 'Bob'; sessionStorage.setItem('icx_pmNotNick', '["alice"]');` });
+        await openRoom(other, { setup: `(${fakeSitePms})(); window.dw.eN = 'Bob'; document.getElementById('userID').textContent = 'Bob'; sessionStorage.setItem('icx_pmNotNick', '["alice"]');` });
         assert.deepStrictEqual(await other.evaluate(() => document.querySelectorAll('#tabs > ul > li').length), 0,
             'another account gets none of the saved conversations');
         // Their Keep PMs starts off (the setting is per account); they turn it on.
@@ -1318,7 +1318,7 @@ test('pms: Keep PMs brings conversations back after a reload; nicknames only for
         await other.click('[data-pref="pmKeep"]');
         assert.strictEqual(await other.getAttribute('[data-pref="pmKeep"]', 'aria-checked'), 'true');
         await other.click('#icx-chat-settings-btn');
-        await other.evaluate(() => window.bO('aa0000', 'alice', 'hi bob'));
+        await other.evaluate(() => window.bQ('aa0000', 'alice', 'hi bob'));
         assert.deepStrictEqual(await other.evaluate(() => document.querySelectorAll('#msgs_alice .icx-pm-earlier').length), 0,
             'nor the earlier lines when the same person messages them');
         await other.waitForTimeout(900);
@@ -1358,10 +1358,10 @@ test('pms: Keep PMs switches on when you\'re on a nick (filed under your account
         };
         // On a nick: the site's chat code hasn't a name to give (or gives
         // the nick); the header still names the account.
-        const nick = await turnOn(await context.newPage(), "document.getElementById('userID').textContent = 'Tim'; window.du.eI = '';");
+        const nick = await turnOn(await context.newPage(), "document.getElementById('userID').textContent = 'Tim'; window.dw.eN = '';");
         assert.deepStrictEqual(nick, { on: 'true', keeps: { tim: true } });
         // Signed out: no account in the header; the room name it is.
-        const guest = await turnOn(await context.newPage(), "document.getElementById('userID').remove(); window.du.eI = 'GuestFox';");
+        const guest = await turnOn(await context.newPage(), "document.getElementById('userID').remove(); window.dw.eN = 'GuestFox';");
         assert.deepStrictEqual(guest, { on: 'true', keeps: { tim: true, guestfox: true } });
     } finally {
         await browser.close();

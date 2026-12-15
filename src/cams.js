@@ -27,7 +27,7 @@
     const DRAG_THRESHOLD = 6;
 
     // Hiding a cam also presses the site's own "disable" on it. The site's
-    // disable (aT in scripts110725.js) stops that cam's WebRTC connection and
+    // disable (aT in scripts121226.js) stops that cam's WebRTC connection and
     // shows a poster, so a hidden feed stops downloading instead of streaming
     // into an invisible box. Its "start" (aW) rebuilds the cam from scratch.
     const STOP_HIDDEN_STREAMS = true;

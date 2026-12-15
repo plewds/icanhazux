@@ -27,7 +27,7 @@
 // so two people using one browser never see each other's conversations.
 // That's the name in the site header (Hi <b id="userID">name</b>), which
 // stays put when you take a nick in a room. Signed out (a guest), it's the
-// room name the site's chat code holds (du.eI, from page.js with
+// room name the site's chat code holds (dw.eN, from page.js with
 // icx:pm-ready). Nothing is saved or restored until a name is known. Saves
 // from before 1.3.7 weren't filed this way and can't be told apart, so
 // they're deleted.
@@ -57,7 +57,7 @@
     // Signing in as someone else loads a new page, so once found it's this
     // page's for good. Empty until found.
     let me = '';
-    let reported = '';   // du.eI, as page.js last reported it
+    let reported = '';   // dw.eN, as page.js last reported it
     function findMe() {
         if (me) { return me; }
         const account = globalThis.ICX.account();
