@@ -134,7 +134,7 @@ html.icx-site body {
     color: var(--icx-text);
 }
 html.icx-site body,
-html.icx-site body *:not([class^="icon"]):not([class*=" icon-"]) {
+html.icx-site body *:not([class^="icon"]):not([class*=" icon-"]):not(:where(.cam-syms)) {
     font-family: var(--icx-font);
 }
 /* The conversation reads in Source Sans 3. The site's /font setting sits
@@ -531,7 +531,7 @@ html.icx #body_container > #chat_container {
 
 /* ── Chat ─────────────────────────────────────────────────────────────────── */
 
-/* Under 600px wide, the site's cam layout (aL in scripts121226.js) makes the
+/* Under 600px wide, the site's cam layout (in its scripts file) makes the
    chat log, the text box, the command bar, the user list and the footer
    position:absolute at fixed tops, left 0, no padding, for its old phone
    layout, and runs again whenever the cams change (scrolling chat sets it
@@ -686,9 +686,9 @@ html.icx #errorMessageDiv {
     line-height: 16px !important;
 }
 html.icx .chat_error_message a { color: var(--icx-live-fg) !important; text-decoration: underline; }
-/* The site's "Scrolling has been paused" notice (its link calls cT()). The
+/* The site's "Scrolling has been paused" notice (marked by page.js). The
    chat bar's Pause chip already says so, with a count; real errors stay. */
-html.icx #errorMessageDiv:has(a[href*="cT()"]) { display: none !important; }
+html.icx #errorMessageDiv.icx-paused-notice { display: none !important; }
 /* Out of the layout unless showing. The site hides them with its stylesheet
    (visibility: hidden) on a fresh page, and later by inline style; it shows
    them only by setting visibility: visible inline. */
@@ -1218,14 +1218,39 @@ html.icx #body_container:has(#camVisibility img[title^="Show"]) #cams.icx-cams.i
 
 /* Site chrome inside #cams that the stage replaces. */
 #cams.icx-cams > :not(.rounded_square):not(.icx-ghost) { display: none !important; }
-/* Start/disable/fullscreen are replaced by the cam controls; the logo
-   watermark goes too. */
+/* Start/disable/fullscreen are replaced by the cam controls. */
 #cams.icx-cams .cam-button1,
-#cams.icx-cams .cam-button2,
-#cams.icx-cams .cam-logo { display: none !important; }
+#cams.icx-cams .cam-button2 { display: none !important; }
+
+/* The site's logo on each cam: kept, small, in the bottom-right corner (the
+   name is bottom-left). Don't hide it. Since scripts122826.js the site
+   checks that each cam's logo and watermark are really showing, and reports
+   to its server when they aren't: the logo at least 25% opaque, 8x5px or
+   bigger and over the video; the watermark white, in its own font (so the
+   interface font rule above skips .cam-syms). */
+#cams.icx-cams .cam-logo {
+    position: absolute !important;
+    left: auto !important;
+    top: auto !important;
+    right: 8px !important;
+    bottom: 8px !important;
+    z-index: 4 !important;          /* over the name's gradient */
+    display: block !important;
+    width: 36px !important;
+    height: 18px !important;
+    margin: 0 !important;
+    opacity: .7 !important;
+    pointer-events: none !important;
+}
+#cams.icx-cams .cam-logo img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+}
 
 /* The site's anti-capture watermark (.cam-syms, a few characters of your
-   own id) stays. The site sizes it inline (aQ in scripts121226.js): twice
+   own id) stays. The site sizes it inline (page.js: labelSize): twice
    a fifteenth of the cam's width, which in full screen it takes as 0.8 of
    the screen's width, so about 200px tall on a 1920px screen. A full-screen
    cam gets a size from its own height instead, with the site's offset to
@@ -1249,7 +1274,7 @@ html.icx #body_container:has(#camVisibility img[title^="Show"]) #cams.icx-cams.i
     top: auto !important;
     bottom: 0 !important;
     z-index: 3 !important;
-    padding: 24px 10px 8px !important;
+    padding: 24px 52px 8px 10px !important;   /* right: clear of the site's logo */
     background: linear-gradient(transparent, rgba(0, 0, 0, .6)) !important;
     color: #fff !important;
     font: 600 13px/1.2 var(--icx-font) !important;
@@ -2624,7 +2649,7 @@ html.icx ::selection { background: color-mix(in srgb, var(--icx-accent) 30%, tra
 
 /* ── Broadcast setup (the site's WebRTC panel) ───────────────────────────────
    Clicking Broadcast opens the site's camera/mic setup: aD(1) in
-   scripts121226.js makes #rtc-broadcaster position:absolute and visible;
+   its scripts file makes #rtc-broadcaster position:absolute and visible;
    aD(0) only makes it invisible and leaves it in the page flow, which kept
    its whole height as a gap under the footer. So: out of the page unless
    it's open, and a floating card in the theme when it is. */

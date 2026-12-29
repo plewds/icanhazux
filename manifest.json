@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "icanhazux",
-  "version": "1.3.11",
+  "version": "1.3.12",
   "description": "Restyles icanhazchat.com: a cam grid you can arrange, cleaner chat, light and dark themes. Built on icanhazbetter by Sardistic.",
   "homepage_url": "https://github.com/plewds/icanhazux",
   "icons": {
@@ -60,6 +60,7 @@
         "https://www.icanhazchat.com/*"
       ],
       "js": [
+        "src/sitenames.js",
         "src/page.js"
       ],
       "run_at": "document_idle",

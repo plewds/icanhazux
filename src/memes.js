@@ -2,7 +2,7 @@
 //
 // Each room has its own emotimemes: ":code" words that the site turns into a
 // GIF or image. The room page lists them in a hidden field, as the site's own
-// parser (ci in scripts121226.js) reads it:
+// parser (in its scripts file) reads it:
 //   <input id="hdnMemes" value=":code,file,size|:code,file,size|…">
 // with the image at https://www.vidble.com/<file>.
 //
@@ -29,8 +29,8 @@
 
     const MAX_SHOWN = 8;
 
-    // The site only sets these up when the room has a meme list (cg in
-    // scripts121226.js), so they come with it. ";)" and "<3" work too, but
+    // The site only sets these up when the room has a meme list (in its
+    // scripts file), so they come with it. ";)" and "<3" work too, but
     // never start a ":word", so the list has no use for them.
     const ASSETS = 'https://images.icanhazchat.com/assets/';
     const BUILT_IN = [

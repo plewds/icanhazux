@@ -1,4 +1,4 @@
-// Mod tools: for room mods and owners only (the site's dw.eg, the same flag
+// Mod tools: for room mods and owners only (the site's own mod setting, the same flag
 // that adds the moderation actions to profile popups; page.js reports it as
 // isMod). Two tags in the top-left corner of each cam, each switchable in
 // the settings panel's Mod tools section:
